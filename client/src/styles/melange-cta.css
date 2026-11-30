@@ -109,6 +109,17 @@
   }
 }
 
+/* Variant: label stays readable on hover; the arrow only nudges up-right. */
+@media (hover: hover) and (pointer: fine) {
+  .btn-anim.btn-anim--keep-label:hover .btn-anim__label {
+    opacity: 1;
+  }
+
+  .btn-anim.btn-anim--keep-label:hover .btn-anim__icon {
+    transform: translate(3px, -3px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn-anim:hover {
     transform: none;

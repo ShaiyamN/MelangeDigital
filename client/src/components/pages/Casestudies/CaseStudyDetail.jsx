@@ -9,6 +9,8 @@ import { Helmet } from "react-helmet-async";
 import ReactPlayer from "react-player";
 import CASE_STUDY_SEO from "../../../constants/caseStudySeo.json" with { type: "json" };
 import { runQuery } from "../../../utils/firestoreRest";
+import { cloudinaryUrl, cloudinarySrcSet } from "../../../utils/cloudinaryImage";
+import MelangeCta from "../../layout/MelangeCta";
 
 // prerender.js snapshots the page after the CMS loads. The case study is saved in <head>
 // as JSON so the first client render reuses it. Without it, React replaced the
@@ -66,6 +68,7 @@ const CaseStudyDetail = () => {
   const slug = (paramSlug || location.pathname.replace(/^\/work\/?/, "")).replace(/\/+$/, "");
   const [cs, setCs] = useState(() => readPrerenderedCaseStudy(slug));
   const [loading, setLoading] = useState(() => !readPrerenderedCaseStudy(slug));
+  const [openFaqIndex, setOpenFaqIndex] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -242,7 +245,12 @@ const CaseStudyDetail = () => {
     }
     return stat;
   });
-  const contentBlocks = caseSeo.businessImpactHtml
+  // caseStudySeo.json can carry the whole page copy (sections, client voice, FAQs, next step).
+  // Those sections replace the CMS text sections; CMS images and videos still render.
+  const seoSections = Array.isArray(caseSeo.sections) && caseSeo.sections.length > 0 ? caseSeo.sections : null;
+  const contentBlocks = seoSections
+    ? cs.contentBlocks?.filter((block) => block.type !== "section" && block.type !== "split")
+    : caseSeo.businessImpactHtml
     ? cs.contentBlocks?.map((block) =>
         block.subheading?.trim().toLowerCase() === "business impact"
           ? { ...block, paragraph: caseSeo.businessImpactHtml }
@@ -254,16 +262,25 @@ const CaseStudyDetail = () => {
   // introduction and the extra sections all match ("The Insight" heading is the reference).
   const CS_H2 = "font-display font-semibold text-[28px] md:text-[36px] leading-[34px] md:leading-[42px] text-[#0f0330] mb-4 break-words";
   const CS_BODY = "cs-case-body font-body text-[16px] md:text-[18px] leading-[1.7] text-slate-700";
-  const pageTitle = caseSeo.displayTitle
+  const pageTitle = caseSeo.seoTitle
+    ? caseSeo.seoTitle
+    : caseSeo.displayTitle
     ? `${caseSeo.displayTitle} | Mélange Digital's Work`
     : String(cs.seoTitle || "").trim() || `${String(cs.title || "").trim()} | Mélange Digital's Work`;
   const description = caseSeo.description
     ? caseSeo.description.replace(/\s+/g, " ").trim()
     : truncateMetaDescription(cs.metaDescription || cs.description || cs.intro || "");
+  const renderSeoList = (items) => (
+    <ul className={`cs-rendered-content ${CS_BODY} list-disc list-outside ml-6 space-y-2 max-w-[1000px]`}>
+      {items.map((item) => (
+        <li key={item} dangerouslySetInnerHTML={{ __html: item }} />
+      ))}
+    </ul>
+  );
   const breadcrumbs = [
     { displayName: "Home", url: "/" },
     { displayName: "Work", url: "/work" },
-    { displayName: caseSeo.displayTitle || cs.breadcrumbTitle || (displayTitle?.length > 40 ? displayTitle.substring(0, 40) + '...' : displayTitle), url: `/work/${cs.slug}` },
+    { displayName: caseSeo.breadcrumbTitle || caseSeo.displayTitle || cs.breadcrumbTitle || (displayTitle?.length > 40 ? displayTitle.substring(0, 40) + '...' : displayTitle), url: `/work/${cs.slug}` },
   ];
 
   return (
@@ -296,15 +313,22 @@ const CaseStudyDetail = () => {
           {/* Title */}
           <div className="px-5 md:px-16 lg:px-20">
             <div className="mb-10 w-full lg:max-w-[1200px]">
-              <h1 className="font-semibold text-hero font-display text-[#0f0330] break-words">
-                {displayTitle}
+              {/* Long SEO H1s (caseStudySeo.json "h1") use a smaller size than the short CMS titles. */}
+              <h1
+                className={`font-semibold font-display text-[#0f0330] break-words ${
+                  caseSeo.h1
+                    ? "text-[28px] leading-[1.2] md:text-[38px] lg:text-[44px] tracking-[-0.01em] lg:max-w-[1000px]"
+                    : "text-hero"
+                }`}
+              >
+                {caseSeo.h1 || displayTitle}
               </h1>
             </div>
           </div>
 
           {/* Banner Image */}
           {cs.bannerImage && (
-            <div className="overflow-hidden mx-6 my-0 -mt-8 md:mt-10 md:my-10 md:mx-16 lg:mx-20 lg:rounded-[20px] rounded-[8px]">
+            <div className="overflow-hidden mx-6 my-0 -mt-8 md:mt-10 md:my-10 md:mx-16 lg:mx-20 lg:rounded-[20px] rounded-[8px] border border-[#39107b]/10 shadow-[0_18px_45px_-12px_rgba(57,16,123,0.28)]">
               <img
                 id="videoElement"
                 src={cs.bannerImage}
@@ -336,12 +360,15 @@ const CaseStudyDetail = () => {
               </div>
             )}
 
-            {/* Introduction heading — Alan Sans H2 */}
-            <h2 className={CS_H2}>
-              Introduction
-            </h2>
-            <p className={`${CS_BODY} w-auto lg:w-[90%]`}>
-              {cs.intro}
+            {/* Introduction heading — Alan Sans H2. A case study with its own intro copy
+                opens straight from the H1. */}
+            {!caseSeo.intro && (
+              <h2 className={CS_H2}>
+                Introduction
+              </h2>
+            )}
+            <p className={`${CS_BODY} w-auto ${seoSections ? "lg:max-w-[1000px]" : "lg:w-[90%]"}`}>
+              {caseSeo.intro || cs.intro}
             </p>
             {caseSeo.clientReportedResults && (
               <p className={`${CS_BODY} mt-4 w-auto lg:w-[90%]`}>
@@ -367,7 +394,8 @@ const CaseStudyDetail = () => {
               </div>
             )}
 
-            {cs.services && cs.services.length > 0 && (
+            {/* The Snapshot section lists services when the page copy comes from caseStudySeo.json. */}
+            {!seoSections && cs.services && cs.services.length > 0 && (
               <>
                 <h3 className="font-display font-semibold text-xl md:text-2xl pb-2 text-[#0f0330]">Services</h3>
                 <div className="flex flex-col">
@@ -420,6 +448,30 @@ const CaseStudyDetail = () => {
 
       </div>
 
+      {/* Page copy sections from caseStudySeo.json (trusted repo content, may hold links) */}
+      {seoSections && (
+        <div className="px-5 md:px-16 lg:px-20 mt-0 md:mt-2 max-container mb-12">
+          <div className="space-y-10">
+            {seoSections.map((section) => (
+              <section key={section.heading} className="flex flex-col">
+                <h2 className={CS_H2}>{section.heading}</h2>
+                {section.items && renderSeoList(section.items)}
+                {section.subsections?.map((sub) => (
+                  <div key={sub.heading} className="mt-2 mb-6 last:mb-0">
+                    <h3 className="font-display font-semibold text-[20px] md:text-2xl text-[#0f0330] mb-3">
+                      {sub.heading}
+                    </h3>
+                    {renderSeoList(sub.items)}
+                  </div>
+                ))}
+                {section.after && (
+                  <p className={`${CS_BODY} mt-5 max-w-[1000px]`}>{section.after}</p>
+                )}
+              </section>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Dynamic Content Blocks Section */}
       {contentBlocks && contentBlocks.length > 0 && (
@@ -545,6 +597,172 @@ const CaseStudyDetail = () => {
             ))}
           </div>
         </div>
+      )}
+
+      {/* Client voice */}
+      {caseSeo.clientVoice && (
+        <div className="px-5 md:px-16 lg:px-20 max-container mb-12">
+          <h2 className={CS_H2}>Client voice</h2>
+          <figure className="relative max-w-[1000px] rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 p-6 md:p-8 overflow-hidden">
+            <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-purple-500 via-blue-500 to-fuchsia-500" aria-hidden="true"></div>
+            <blockquote className={`${CS_BODY} italic`}>
+              <p>&ldquo;{caseSeo.clientVoice.quote}&rdquo;</p>
+            </blockquote>
+            <figcaption className="mt-4 font-body text-[15px] md:text-[16px] text-slate-600">
+              - <span className="font-semibold text-[#0f0330]">{caseSeo.clientVoice.name}</span>
+              {caseSeo.clientVoice.role && <>, {caseSeo.clientVoice.role}</>}
+            </figcaption>
+          </figure>
+        </div>
+      )}
+
+      {/* Related work — image cards */}
+      {caseSeo.nextStep?.related?.length > 0 && (
+        <div className="px-5 md:px-16 lg:px-20 max-container mb-16 md:mb-20">
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-6 md:mb-8">
+            <h2 className={`${CS_H2} !mb-0`}>
+              Related <span className="multiverse-text font-accent italic font-normal">work</span>
+            </h2>
+            {caseSeo.nextStep.primary && (
+              <Link
+                to={caseSeo.nextStep.primary.href}
+                className="group inline-flex items-center gap-2 font-body text-[15px] md:text-[16px] font-semibold text-[#6e1eee] hover:text-[#0f0330] transition-colors"
+              >
+                View all work
+                <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span>
+              </Link>
+            )}
+          </div>
+          <ul className="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-6">
+            {caseSeo.nextStep.related.map((item) => (
+              <li key={item.href}>
+                <Link
+                  to={item.href}
+                  className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-purple-300 hover:shadow-[0_18px_40px_rgba(110,30,238,0.16)]"
+                >
+                  <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
+                    {item.image && (
+                      <img
+                        src={cloudinaryUrl(item.image, 800)}
+                        srcSet={cloudinarySrcSet(item.image, [480, 800, 1200])}
+                        sizes="(min-width: 768px) 33vw, 100vw"
+                        alt={item.label}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                      />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0f0330]/60 via-transparent to-transparent" aria-hidden="true"></div>
+                    {item.tag && (
+                      <span className="absolute left-4 bottom-4 rounded-full bg-white/90 px-3 py-1 font-body text-[12px] font-semibold uppercase tracking-wide text-[#0f0330] backdrop-blur">
+                        {item.tag}
+                      </span>
+                    )}
+                    <span
+                      className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-md transition-transform duration-300 group-hover:rotate-45"
+                      aria-hidden="true"
+                    >
+                      <img src="/destination-marketing-agency/images/arrow-top-right-purple.svg" width="12" height="12" alt="" />
+                    </span>
+                  </div>
+                  <div className="flex flex-1 flex-col p-5 md:p-6">
+                    <h3 className="font-display font-semibold text-[19px] md:text-[21px] leading-snug text-[#0f0330] [overflow-wrap:anywhere] transition-colors group-hover:text-[#6e1eee]">
+                      {item.label}
+                    </h3>
+                    {item.caption && (
+                      <p className="mt-2 font-body text-[15px] leading-relaxed text-slate-600">{item.caption}</p>
+                    )}
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* FAQs — same accordion look as the Home / service page FAQs. Answers stay in the HTML
+          when collapsed; FAQPage JSON-LD is added server-side in scripts/seo-head.cjs. */}
+      {Array.isArray(caseSeo.faqs) && caseSeo.faqs.length > 0 && (
+        <section className="px-5 md:px-16 lg:px-20 max-container mb-16 md:mb-20" aria-label="Frequently Asked Questions">
+          <h2 className={CS_H2}>FAQs</h2>
+          <div className="flex max-w-[1000px] flex-col gap-4">
+            {caseSeo.faqs.map((faq, idx) => {
+              const isOpen = openFaqIndex === idx;
+              return (
+                <div
+                  key={faq.question}
+                  className={`overflow-hidden rounded-2xl border bg-white transition-colors duration-200 hover:border-[#39107b]/25 ${
+                    isOpen ? "border-[#39107b]/25 shadow-[0_10px_30px_-12px_rgba(57,16,123,0.2)]" : "border-[#39107b]/10"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    className="flex w-full items-center justify-between gap-4 px-[18px] py-[14px] text-left md:px-6 md:py-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6e1eee]"
+                    onClick={() => setOpenFaqIndex((prev) => (prev === idx ? null : idx))}
+                    aria-expanded={isOpen}
+                  >
+                    <h3 className="flex-1 pr-4 font-body text-[17px] md:text-[18px] font-medium leading-[1.4] text-[#0f0330]">
+                      {faq.question}
+                    </h3>
+                    <span
+                      className={`relative h-6 w-6 flex-none text-[#0f0330] transition-transform duration-[250ms] ${isOpen ? "rotate-180" : ""}`}
+                      aria-hidden="true"
+                    >
+                      <span className="absolute left-2 top-1.5 h-2 w-2 rotate-45 border-b-2 border-r-2 border-current" />
+                    </span>
+                  </button>
+                  <div className="px-[18px] pb-4 md:px-6 md:pb-5" hidden={!isOpen}>
+                    <p className="font-body text-[16px] leading-[1.6] text-[#1b1d1e99]">{faq.answer}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Next step — pre-footer banner, same look as the home page "India Is Choosing" CTA */}
+      {caseSeo.nextStep && (caseSeo.nextStep.primary || caseSeo.nextStep.secondary) && (
+        <section className="relative isolate overflow-hidden border-t border-[#0f0330]/[0.06] bg-white px-5 py-16 md:py-20 text-center">
+          <img
+            src="/assets/Footers/Work footer.webp"
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            className="absolute inset-0 -z-10 h-full w-full object-cover opacity-30"
+          />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-b from-white/40 via-transparent to-white/60" aria-hidden="true"></div>
+          <div className="mx-auto flex max-w-[820px] flex-col items-center">
+            <p className="mb-3 font-body text-[13px] md:text-[14px] font-semibold uppercase tracking-[0.18em] text-[#6e1eee]">
+              Next step
+            </p>
+            <h2 className="font-display font-semibold text-[32px] md:text-[48px] leading-[1.1] tracking-[-0.02em] text-[#2b0f72]">
+              {caseSeo.nextStep.heading || "Want your campaign on this page"}{" "}
+              <span className="font-accent italic font-normal text-[#7123ee]">
+                {caseSeo.nextStep.headingAccent || "next?"}
+              </span>
+            </h2>
+            <div className="mt-8 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-center md:gap-4">
+              {caseSeo.nextStep.primary && (
+                <MelangeCta
+                  to={caseSeo.nextStep.primary.href}
+                  className="btn-anim--keep-label !w-full sm:!w-max text-left !text-[15px] sm:!text-[16px]"
+                >
+                  {caseSeo.nextStep.primary.label}
+                </MelangeCta>
+              )}
+              {caseSeo.nextStep.secondary && (
+                <MelangeCta
+                  to={caseSeo.nextStep.secondary.href}
+                  className="btn-anim--keep-label !w-full sm:!w-max text-left !text-[15px] sm:!text-[16px] !bg-none !bg-white/80 !text-[#2b0f72] !border-[#c9a8ff] backdrop-blur"
+                  iconClassName="!bg-[#6e1eee] [&>img]:invert [&>img]:brightness-0"
+                >
+                  {caseSeo.nextStep.secondary.label}
+                </MelangeCta>
+              )}
+            </div>
+          </div>
+        </section>
       )}
 
       {/* Related Works section */}

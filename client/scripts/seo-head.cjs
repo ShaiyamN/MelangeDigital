@@ -1,6 +1,7 @@
 const assert = require("assert");
 const {
   schemasForPath,
+  caseStudySchemas,
   websiteSchema,
   organizationSchema,
 } = require("./page-schemas.cjs");
@@ -482,6 +483,7 @@ function resolveMeta(reqPath, index = {}) {
   const workTitle =
     caseStudySlug && cms ? cmsSeoTitle || (cmsTitle && `${cmsTitle} | Mélange Digital's Work`) : "";
   const title =
+    caseStudy?.seoTitle ||
     (caseStudy?.displayTitle &&
       `${caseStudy.displayTitle} | Mélange Digital's Work`) ||
     preset.title ||
@@ -501,10 +503,14 @@ function resolveMeta(reqPath, index = {}) {
   const pageDescription = caseStudy?.description
     ? String(description).replace(/\s+/g, " ").trim()
     : truncateMetaDescription(description);
-  const jsonLdBlocks = schemasForPath(path, {
-    title: pageTitle,
-    description: pageDescription,
-  });
+  const jsonLdBlocks =
+    schemasForPath(path, { title: pageTitle, description: pageDescription }) ||
+    (caseStudy
+      ? caseStudySchemas(canonical.replace(origin, ""), caseStudy, {
+          title: pageTitle,
+          description: pageDescription,
+        })
+      : null);
   const image = preset.image || compressedCmsImage(cms?.image);
   const imageAlt = preset.imageAlt || undefined;
   const imageWidth = preset.imageWidth || undefined;
@@ -1886,9 +1892,17 @@ if (require.main === module) {
     if (!caseSeo.description) continue;
     const path = `/work/${slug}`;
     const caseMeta = resolveMeta(path, { routes: new Set([path]), byPath: {} });
-    assert.strictEqual(caseMeta.title, `${caseSeo.displayTitle} | Mélange Digital's Work`);
+    assert.strictEqual(
+      caseMeta.title,
+      caseSeo.seoTitle || `${caseSeo.displayTitle} | Mélange Digital's Work`,
+    );
     assert.strictEqual(caseMeta.description, caseSeo.description.trim());
     assert(!/\b(cohor|globa|met)$/.test(caseMeta.description));
+    if (caseSeo.faqs?.length) {
+      const faqBlock = caseMeta.jsonLdBlocks?.find((b) => b["@type"] === "FAQPage");
+      assert(faqBlock, `${path} must emit FAQPage JSON-LD for its visible FAQs`);
+      assert.strictEqual(faqBlock.mainEntity.length, caseSeo.faqs.length);
+    }
   }
 
   for (const [slug, caseSeo] of Object.entries(CASE_STUDY_SEO)) {

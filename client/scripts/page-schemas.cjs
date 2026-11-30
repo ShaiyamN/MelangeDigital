@@ -869,6 +869,32 @@ function aboutSchemas(meta = {}) {
   ];
 }
 
+/**
+ * Case studies whose copy lives in src/constants/caseStudySeo.json with FAQs:
+ * WebPage + FAQPage, matching the visible FAQ section on the page.
+ */
+function caseStudySchemas(path, caseSeo, meta = {}) {
+  if (!caseSeo || !Array.isArray(caseSeo.faqs) || caseSeo.faqs.length === 0) return null;
+  const url = `${ORIGIN}${path}`;
+  const webpageId = `${url}#webpage`;
+  const faqId = `${url}#faq`;
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "@id": webpageId,
+      url,
+      name: meta.title,
+      description: meta.description,
+      isPartOf: { "@id": `${ORIGIN}/#website` },
+      publisher: { "@id": `${ORIGIN}/#organization` },
+      hasPart: { "@id": faqId },
+      inLanguage: "en",
+    },
+    faqSchema(caseSeo.faqs, { id: faqId, url, isPartOf: webpageId }),
+  ];
+}
+
 function schemasForPath(path, meta = {}) {
   if (path === "/") return homeSchemas(meta);
   if (path === "/services") return servicesSchemas(meta);
@@ -908,4 +934,5 @@ module.exports = {
   experientialMarketingSchemas,
   famTripsPrSchemas,
   schemasForPath,
+  caseStudySchemas,
 };
