@@ -4,6 +4,7 @@ import { Helmet } from "react-helmet-async";
 import Navbar from "../../layout/Navbar";
 import Footer from "../../layout/Footer";
 import ReportLeadForm from "../../layout/ReportLeadForm";
+import LatestBlogs from "./LatestBlogs";
 // Below-the-fold Skiper UI effects pull in framer-motion: load them only after window load so
 // they never compete with the hero for bandwidth or main-thread time.
 const HoverExpandGallery = lazy(() => import("../../skiper/HoverExpandGallery"));
@@ -94,6 +95,7 @@ const Home = () => {
   const [formMount, setFormMount] = useState(null);
   const [galleryMount, setGalleryMount] = useState(null);
   const [ctaSection, setCtaSection] = useState(null);
+  const [blogsMount, setBlogsMount] = useState(null);
   const [enhance, setEnhance] = useState(false);
 
   useEffect(() => {
@@ -172,6 +174,7 @@ const Home = () => {
     setFormMount(root.querySelector("#report-form-mount"));
     setCtaSection(root.querySelector(".home-prefooter-cta"));
     setGalleryMount(root.querySelector("#work-gallery-mount"));
+    setBlogsMount(root.querySelector("#home-blogs-mount"));
   }, [cssReady]);
 
   return (
@@ -292,6 +295,7 @@ const Home = () => {
         dangerouslySetInnerHTML={{ __html: markup }}
       />
       {formMount ? createPortal(<ReportLeadForm />, formMount) : null}
+      {blogsMount ? createPortal(<LatestBlogs mount={blogsMount} />, blogsMount) : null}
       {enhance && galleryMount
         ? createPortal(
             <Suspense fallback={null}>

@@ -39,10 +39,15 @@ export async function getDocument(path) {
 /**
  * Run a structured query against a top-level collection.
  * Returns [{ id, data }] like querySnapshot.docs, or throws on HTTP errors.
+ * `select` (optional): only return these top-level fields, e.g. for list cards that do not
+ * need each document's full body.
  */
-export async function runQuery(collectionId, { where, limit } = {}) {
+export async function runQuery(collectionId, { where, limit, select } = {}) {
   if (!PROJECT_ID || !API_KEY) throw new Error("Firebase config missing");
   const structuredQuery = { from: [{ collectionId }] };
+  if (select?.length) {
+    structuredQuery.select = { fields: select.map((fieldPath) => ({ fieldPath })) };
+  }
   if (where) {
     structuredQuery.where = {
       fieldFilter: {

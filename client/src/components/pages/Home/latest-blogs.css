@@ -1,0 +1,514 @@
+/* Home — Latest Insights (three newest blog posts). Markup: Home/markup.html #insights,
+   cards: LatestBlogs.jsx. Cards share the home case-study card look (dark #12101A, 24px
+   radius, lilac eyebrow, white Lato title). */
+
+.home-blogs-section {
+  padding: var(--section-pad-y, 50px) 0;
+  background: #ffffff;
+}
+
+@media (max-width: 991px) {
+  .home-blogs-section {
+    padding: var(--section-pad-y-sm, 40px) 0;
+  }
+}
+
+@media (max-width: 479px) {
+  .home-blogs-section {
+    padding: var(--section-pad-y-xs, 32px) 0;
+  }
+}
+
+.home-blogs-section[hidden] {
+  display: none !important;
+}
+
+.home-blogs-container {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 40px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 991px) {
+  .home-blogs-container {
+    padding: 0 24px;
+  }
+}
+
+@media (max-width: 479px) {
+  .home-blogs-container {
+    padding: 0 16px;
+  }
+}
+
+/* —— Header —— */
+.home-blogs-header {
+  text-align: center;
+  margin: 0 auto var(--section-header-gap, 40px);
+  max-width: 760px;
+}
+
+.home-blogs-eyebrow {
+  margin: 0 0 12px;
+  font-family: var(--melange-body, "Lato", sans-serif);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  line-height: 1.3;
+  color: var(--melange-accent-2, #7123ee);
+}
+
+.home-blogs-section .home-blogs-heading {
+  margin: 0;
+  text-align: center;
+}
+
+.home-blogs-sub {
+  margin: var(--section-title-gap, 14px) auto 0;
+  max-width: 620px;
+  font-family: var(--melange-body, "Lato", sans-serif);
+  font-size: 16px;
+  line-height: 1.6;
+  color: rgba(15, 3, 48, 0.72);
+}
+
+/* —— Row of three equal cards —— */
+.hb-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+/* Tablet + phone: a swipeable row that snaps card by card */
+@media (max-width: 1023px) {
+  .hb-grid {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 320px;
+    gap: 16px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 24px;
+    margin: 0 -24px;
+    padding: 8px 24px 22px;
+    scrollbar-width: none;
+  }
+
+  .hb-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* No shadow here: the scroll row clips it into a grey band. Dark cards stand out anyway. */
+  .hb-grid .hb-card,
+  .hb-grid .hb-card:hover,
+  .hb-grid .hb-card:focus-within {
+    scroll-snap-align: start;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .hb-grid {
+    grid-auto-columns: 82%;
+  }
+}
+
+@media (max-width: 479px) {
+  .hb-grid {
+    margin: 0 -16px;
+    padding: 8px 16px 22px;
+    scroll-padding-inline: 16px;
+  }
+}
+
+/* —— Card —— */
+.hb-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: #12101a;
+  border-radius: 24px;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.2);
+  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.45s ease;
+}
+
+/* Purple line that grows along the bottom edge on hover */
+.hb-card::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #7123ee 0%, #b794ff 100%);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  z-index: 2;
+}
+
+.hb-card:hover,
+.hb-card:focus-within {
+  transform: translateY(-6px);
+  box-shadow: 0 22px 44px -14px rgba(57, 16, 123, 0.55);
+}
+
+.hb-card:hover::after,
+.hb-card:focus-within::after {
+  transform: scaleX(1);
+}
+
+.hb-card:focus-within {
+  outline: 3px solid rgba(113, 35, 238, 0.55);
+  outline-offset: 3px;
+}
+
+.hb-card:has(.hb-link:focus:not(:focus-visible)) {
+  outline: none;
+}
+
+.hb-media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: #1a0a38;
+  flex: none;
+}
+
+.hb-media img,
+.hb-media__fallback {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.hb-media__fallback {
+  background: linear-gradient(135deg, #2a1360 0%, #7123ee 100%);
+}
+
+.hb-card:hover .hb-media img {
+  transform: scale(1.07);
+}
+
+/* Soft fade into the dark body, like the case-study cards */
+.hb-media::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 40%;
+  background: linear-gradient(180deg, rgba(18, 16, 26, 0) 0%, rgba(18, 16, 26, 0.55) 100%);
+  pointer-events: none;
+}
+
+/* Light sweep across the image on hover */
+.hb-shine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 45%;
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.28) 50%, rgba(255, 255, 255, 0) 100%);
+  transform: skewX(-18deg);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.hb-card:hover .hb-shine {
+  left: 130%;
+  transition: left 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.hb-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-family: var(--melange-body, "Lato", sans-serif);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  background: linear-gradient(135deg, #7123ee 0%, #9b5cff 100%);
+  box-shadow: 0 4px 14px rgba(113, 35, 238, 0.45);
+  pointer-events: none;
+}
+
+.hb-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  padding: 18px 22px 20px;
+}
+
+.hb-eyebrow {
+  margin: 0 0 8px;
+  font-family: var(--melange-body, "Lato", sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.3;
+  color: #b794ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Font: melange.css sets every h3 to Lato (!important), like the case-study cards. */
+.hb-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.32;
+  color: #ffffff;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.hb-link,
+.hb-link:visited {
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+  transition: color 0.3s ease;
+}
+
+/* The whole card is the link target; one real link keeps it simple for screen readers. */
+.hb-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+
+.hb-card:hover .hb-link,
+.hb-link:focus-visible {
+  color: #b794ff;
+}
+
+/* Site-wide a:hover adds an underline; the card's lift + colour already signal the link. */
+.hb-card .hb-link:hover,
+.home-blogs-all:hover {
+  text-decoration: none !important;
+}
+
+.hb-desc {
+  margin: 8px 0 16px;
+  font-family: var(--melange-body, "Lato", sans-serif);
+  font-size: 14px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.72);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.hb-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  /* auto: pin the date row to the bottom so all three cards line up */
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.hb-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-family: var(--melange-body, "Lato", sans-serif);
+  font-size: 13px;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.hb-meta svg {
+  color: #b794ff;
+}
+
+.hb-go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  transition: background-color 0.35s ease, border-color 0.35s ease, transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.hb-card:hover .hb-go,
+.hb-card:focus-within .hb-go {
+  background: #7123ee;
+  border-color: #7123ee;
+  transform: rotate(-45deg);
+}
+
+/* —— Scroll reveal (armed by LatestBlogs.jsx only when motion is allowed) —— */
+.hb-anim .hb-card {
+  opacity: 0;
+  transform: translateY(36px) scale(0.97);
+}
+
+.hb-anim.is-in .hb-card {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.7s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.45s ease;
+  transition-delay: calc(var(--i, 0) * 130ms);
+}
+
+/* Once revealed, hover lift responds immediately (no reveal delay) */
+.hb-anim.is-in .hb-card:hover,
+.hb-anim.is-in .hb-card:focus-within {
+  transform: translateY(-6px);
+  transition-delay: 0s;
+}
+
+/* —— Footer CTA —— */
+.home-blogs-footer {
+  display: flex;
+  justify-content: center;
+  margin-top: 36px;
+}
+
+@media (max-width: 1023px) {
+  .home-blogs-footer {
+    margin-top: 18px;
+  }
+}
+
+.home-blogs-all,
+.home-blogs-all:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 24px;
+  border: 1.5px solid rgba(57, 16, 123, 0.18);
+  border-radius: 999px;
+  background: #ffffff;
+  font-family: var(--melange-body, "Lato", sans-serif);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--melange-ink, #0f0330);
+  text-decoration: none;
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.home-blogs-all__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: #ffffff;
+  background: var(--melange-accent-2, #7123ee);
+  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), background-color 0.3s ease, color 0.3s ease;
+}
+
+.home-blogs-all:hover,
+.home-blogs-all:focus-visible {
+  color: #ffffff;
+  background: var(--melange-accent-2, #7123ee);
+  border-color: var(--melange-accent-2, #7123ee);
+  box-shadow: 0 12px 28px -12px rgba(113, 35, 238, 0.55);
+  outline: none;
+}
+
+.home-blogs-all:hover .home-blogs-all__icon,
+.home-blogs-all:focus-visible .home-blogs-all__icon {
+  color: var(--melange-accent-2, #7123ee);
+  background: #ffffff;
+  transform: rotate(-45deg);
+}
+
+/* —— Loading skeleton (same footprint as the real cards, so nothing shifts) —— */
+.hb-skel {
+  min-height: 420px;
+}
+
+.hb-skel .hb-media,
+.hb-skel__line {
+  background: linear-gradient(90deg, #1d1a29 0%, #2a2638 50%, #1d1a29 100%);
+  background-size: 200% 100%;
+  animation: hb-shimmer 1.4s ease-in-out infinite;
+}
+
+.hb-skel__line {
+  display: block;
+  height: 13px;
+  margin-bottom: 12px;
+  border-radius: 7px;
+}
+
+.hb-skel__line--sm {
+  width: 35%;
+}
+
+.hb-skel__line--md {
+  width: 70%;
+}
+
+@keyframes hb-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+/* Touch screens: no hover lift (it sticks after a tap) */
+@media (hover: none) {
+  .hb-card:hover,
+  .hb-anim.is-in .hb-card:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hb-card,
+  .hb-card::after,
+  .hb-media img,
+  .hb-go,
+  .home-blogs-all,
+  .home-blogs-all__icon {
+    transition: none;
+  }
+
+  .hb-card:hover,
+  .hb-card:focus-within,
+  .hb-card:hover .hb-media img {
+    transform: none;
+  }
+
+  .hb-shine {
+    display: none;
+  }
+
+  .hb-skel .hb-media,
+  .hb-skel__line {
+    animation: none;
+  }
+}

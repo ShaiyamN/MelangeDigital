@@ -249,7 +249,13 @@ try {
         );
       }
 
-      if (route === "/work") {
+      if (route === "/") {
+        // Home "Latest Insights": snapshot the three newest posts, not the loading skeleton.
+        await page.waitForFunction(
+          () => document.querySelectorAll("#home-blogs-mount .hb-card:not(.hb-skel)").length >= 3,
+          { timeout: 15000 },
+        );
+      } else if (route === "/work") {
         await page.waitForFunction(
           () => document.querySelectorAll(".svc-project").length >= 10,
           { timeout: 15000 },
